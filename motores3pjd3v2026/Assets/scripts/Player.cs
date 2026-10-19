@@ -1,20 +1,27 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[RequireComponent(typeof(Rigidbody))]
 public class Player : Personagem
 {
     private SpriteRenderer spriteRenderer;
+    private Rigidbody rb;
 
     private Vector2 movimento;
-
-    // Aumenta 2 pontos a cada moeda
     private float velocidadeExtra = 0f;
 
-    void Start()
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+    }
+
+    private void Start()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
 
-        Debug.Log("Jogador iniciado. Velocidade base: " + getVelocidade());
+        Debug.Log(
+            "Jogador iniciado. Velocidade base: " + getVelocidade()
+        );
     }
 
     public void OnMove(InputValue value)
@@ -24,40 +31,42 @@ public class Player : Personagem
 
     public void AumentarVelocidade()
     {
-        velocidadeExtra += 2f;
+        velocidadeExtra += 20f;
 
         Debug.Log(
-            "VELOCIDADE AUMENTOU! Base: "
-            + getVelocidade()
-            + " | Extra: "
-            + velocidadeExtra
-            + " | FINAL: "
-            + (getVelocidade() + velocidadeExtra)
+            "Velocidade base: " + getVelocidade() +
+            " | Extra: " + velocidadeExtra
         );
     }
 
-    void Update()
+    private void FixedUpdate()
     {
+        float velocidadeFinal = getVelocidade() + velocidadeExtra;
+
         Vector3 direcao = new Vector3(
             movimento.x,
             0f,
             movimento.y
         );
 
-        float velocidadeFinal = getVelocidade() + velocidadeExtra;
+        Vector3 velocidadeAtual = rb.linearVelocity;
 
-        transform.position += direcao * velocidadeFinal * Time.deltaTime;
+        
+        Vector3 velocidadeDesejada = direcao * velocidadeFinal;
+        Vector3 diferenca = velocidadeDesejada -
+                            new Vector3(velocidadeAtual.x, 0f, velocidadeAtual.z);
+
+        rb.AddForce(
+            new Vector3(diferenca.x, 0f, diferenca.z),
+            ForceMode.VelocityChange
+        );
 
         if (spriteRenderer != null)
         {
             if (movimento.x > 0)
-            {
                 spriteRenderer.flipX = false;
-            }
             else if (movimento.x < 0)
-            {
                 spriteRenderer.flipX = true;
-            }
         }
     }
 }
