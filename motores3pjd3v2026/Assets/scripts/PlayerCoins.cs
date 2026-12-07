@@ -9,24 +9,19 @@ public class PlayerCoins : MonoBehaviour
 
     public void CollectCoin()
     {
-        coinCount++;
+        CollectCoin(1);
+    }
 
-        Player player = GetComponentInParent<Player>();
-
-        if (player != null)
-        {
-            player.AumentarVelocidade();
-        }
+    public void CollectCoin(int valor)
+    {
+        coinCount += valor;
 
         PlayerObserverManager.NotifyCoinCountChanged(
-            playerIndex,
-            coinCount
+            playerIndex, coinCount
         );
 
-        Debug.Log(
-            "Jogador " + playerIndex +
-            " - Moedas: " + coinCount
-        );
+        Debug.Log("Jogador " + playerIndex +
+                  " - Moedas: " + coinCount);
     }
 
     public void ColetarEstrela()
@@ -34,18 +29,20 @@ public class PlayerCoins : MonoBehaviour
         estrelaCount++;
 
         PlayerObserverManager.NotifyStarCountChanged(
-            playerIndex,
-            estrelaCount
+            playerIndex, estrelaCount
         );
 
-        Debug.Log(
-            "Jogador " + playerIndex +
-            " - Estrelas: " + estrelaCount
-        );
+        Debug.Log("Jogador " + playerIndex +
+                  " - Estrelas: " + estrelaCount);
     }
 
     public int GetEstrelaCount()
     {
         return estrelaCount;
+    }
+
+    public int GetCoinCount()
+    {
+        return coinCount;
     }
 }

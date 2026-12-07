@@ -1,111 +1,103 @@
 
 using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine.Pool;
 
-[RequireComponent(typeof(Rigidbody))]
 public class AtaqueRobo : MonoBehaviour
 {
-    [Header("Configuracao do ataque")]
-    public float distanciaMaxima = 5f;
-    public float forcaMaxima = 15f;
-    public float forcaVertical = 7f;
-    public float tempoRecarga = 2f;
+    [Header("Configuracao do tiro")]
+    [SerializeField] private Bala prefabBala;
+    [SerializeField] private Transform pontoDisparo;
+    [SerializeField] private float intervaloTiros = 0.5f;
+    [SerializeField] private float distanciaMaxima = 20f;
 
-    private float proximoAtaque;
+    private ObjectPool<Bala> poolBalas;
+    private float proximoTiro;
 
-    public void OnAttack(InputValue value)
+    private void Awake()
     {
-        if (!value.isPressed)
-            return;
-
-        Debug.Log("ATAQUE RECEBIDO POR: " + gameObject.name);
-
-        if (Time.time < proximoAtaque)
-        {
-            Debug.Log("Ataque ainda recarregando!");
-            return;
-        }
-
-        proximoAtaque = Time.time + tempoRecarga;
-        Atacar();
+        poolBalas = new ObjectPool<Bala>(
+            CriarBala,
+            bala => bala.gameObject.SetActive(true),
+            bala => bala.gameObject.SetActive(false),
+            bala => Destroy(bala.gameObject),
+            true,
+            10,
+            50
+        );
     }
 
-    private void Atacar()
+    private Bala CriarBala()
     {
-        AtaqueRobo[] robos =
-            FindObjectsByType<AtaqueRobo>(FindObjectsSortMode.None);
+        Bala novaBala = Instantiate(prefabBala);
+        novaBala.ConfigurarPool(DevolverBala);
+        return novaBala;
+    }
 
-        Debug.Log("Robos encontrados: " + robos.Length);
+    private void Update()
+    {
+        if (prefabBala == null) return;
 
-        foreach (AtaqueRobo robo in robos)
+        if (Time.time < proximoTiro) return;
+
+        Coin moeda = EncontrarMoedaMaisProxima();
+
+        if (moeda == null) return;
+
+        AtirarNaMoeda(moeda);
+
+        proximoTiro = Time.time + intervaloTiros;
+    }
+
+    private Coin EncontrarMoedaMaisProxima()
+    {
+        Coin[] moedas = FindObjectsByType<Coin>(
+            FindObjectsSortMode.None
+        );
+
+        Coin maisProxima = null;
+        float menorDistancia = distanciaMaxima;
+
+        foreach (Coin moeda in moedas)
         {
-            if (robo == this)
+            if (moeda == null ||
+                !moeda.gameObject.activeInHierarchy)
                 continue;
 
-            Rigidbody rbAdversario =
-                robo.GetComponent<Rigidbody>();
-
-            if (rbAdversario == null)
-            {
-                Debug.LogWarning(
-                    "O adversario nao possui Rigidbody: " + robo.name
-                );
-                continue;
-            }
-
-            Vector3 diferenca =
-                robo.transform.position - transform.position;
-
-            float distancia = diferenca.magnitude;
-
-            Debug.Log(
-                "Adversario: " + robo.name +
-                " | Distancia: " + distancia
+            float distancia = Vector3.Distance(
+                transform.position,
+                moeda.transform.position
             );
 
-            if (distancia > distanciaMaxima)
+            if (distancia < menorDistancia)
             {
-                Debug.Log("Adversario fora do alcance!");
-                continue;
+                menorDistancia = distancia;
+                maisProxima = moeda;
             }
-
-            
-            Vector3 direcao = transform.forward;
-            direcao.y = 0f;
-
-            if (direcao.sqrMagnitude < 0.001f)
-            {
-                Debug.LogWarning(
-                    "A direcao frontal do atacante e invalida!"
-                );
-                continue;
-            }
-
-            direcao.Normalize();
-
-          
-            float proporcao =
-                1f - Mathf.Clamp01(distancia / distanciaMaxima);
-
-            float forca = forcaMaxima * proporcao;
-            float impulsoVertical = forcaVertical * proporcao;
-
-            Vector3 impulso =
-                direcao * forca +
-                Vector3.up * impulsoVertical;
-
-            rbAdversario.WakeUp();
-
-            rbAdversario.AddForce(
-                impulso,
-                ForceMode.Impulse
-            );
-
-            Debug.Log(
-                "IMPULSO APLICADO EM: " + robo.name +
-                " | Impulso: " + impulso +
-                " | Velocidade: " + rbAdversario.linearVelocity
-            );
         }
+
+        return maisProxima;
+    }
+
+    private void AtirarNaMoeda(Coin moeda)
+    {
+        Vector3 origem = pontoDisparo != null
+            ? pontoDisparo.position
+            : transform.position + Vector3.up * 0.5f;
+
+        Vector3 destino = moeda.transform.position;
+
+        Vector3 direcao = (destino - origem).normalized;
+
+        Bala bala = poolBalas.Get();
+
+        bala.transform.position = origem;
+        bala.transform.rotation = Quaternion.LookRotation(direcao);
+
+        bala.Atirar(direcao);
+    }
+
+    private void DevolverBala(Bala bala)
+    {
+        poolBalas.Release(bala);
     }
 }

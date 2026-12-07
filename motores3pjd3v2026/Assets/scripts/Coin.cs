@@ -2,47 +2,48 @@ using UnityEngine;
 
 public class Coin : MonoBehaviour
 {
-    private bool foiColetada = false;
+    [Header("Configuracao da moeda")]
+    [SerializeField] private int tirosNecessarios = 5;
+    [SerializeField] private int valor = 1;
 
-    private void Start()
+    private int tirosRecebidos = 0;
+    private bool coletada = false;
+
+    public void ReceberTiro()
     {
-        Debug.LogWarning("========== COIN ESTÁ FUNCIONANDO ==========");
-    }
+        if (coletada) return;
 
-    private void OnTriggerEnter(Collider other)
-    {
-        if (foiColetada)
-            return;
+        tirosRecebidos++;
 
-        Debug.LogWarning(
-            "========== MOEDA TOCOU EM: " +
-            other.name +
-            " =========="
+        int tirosFaltando = Mathf.Max(
+            0, tirosNecessarios - tirosRecebidos
         );
 
-        PlayerCoins playerCoins = other.GetComponent<PlayerCoins>();
+        Debug.Log(
+            "Moeda: " + tirosRecebidos +
+            "/" + tirosNecessarios +
+            " tiros | Faltam: " + tirosFaltando
+        );
 
-        if (playerCoins != null)
+        if (tirosRecebidos >= tirosNecessarios)
         {
-            foiColetada = true;
+            coletada = true;
 
-            Debug.LogWarning(
-                "========== PLAYER COINS ENCONTRADO NO: " +
-                playerCoins.gameObject.name +
-                " =========="
-            );
+            PlayerCoins playerCoins =
+                FindFirstObjectByType<PlayerCoins>();
 
-            playerCoins.CollectCoin();
+            if (playerCoins != null)
+            {
+                playerCoins.CollectCoin(valor);
+
+                Debug.Log(
+                    "Moeda coletada! +" + valor +
+                    " pontos | Total: " +
+                    playerCoins.GetCoinCount()
+                );
+            }
 
             Destroy(gameObject);
-        }
-        else
-        {
-            Debug.LogWarning(
-                "========== ESSE OBJETO NÃO TEM PLAYER COINS: " +
-                other.name +
-                " =========="
-            );
         }
     }
 }
