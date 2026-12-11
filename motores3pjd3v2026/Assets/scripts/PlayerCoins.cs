@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerCoins : MonoBehaviour
@@ -6,6 +7,8 @@ public class PlayerCoins : MonoBehaviour
 
     private int coinCount = 0;
     private int estrelaCount = 0;
+
+    private List<string> moedasColetadas = new List<string>();
 
     public void CollectCoin()
     {
@@ -22,6 +25,17 @@ public class PlayerCoins : MonoBehaviour
 
         Debug.Log("Jogador " + playerIndex +
                   " - Moedas: " + coinCount);
+    }
+
+    public void CollectCoin(int valor, string moedaID)
+    {
+        CollectCoin(valor);
+
+        if (!string.IsNullOrEmpty(moedaID) &&
+            !moedasColetadas.Contains(moedaID))
+        {
+            moedasColetadas.Add(moedaID);
+        }
     }
 
     public void ColetarEstrela()
@@ -44,5 +58,23 @@ public class PlayerCoins : MonoBehaviour
     public int GetCoinCount()
     {
         return coinCount;
+    }
+
+    public List<string> GetMoedasColetadas()
+    {
+        return new List<string>(moedasColetadas);
+    }
+
+    public void RestaurarProgresso(int moedas, List<string> IDs)
+    {
+        coinCount = moedas;
+
+        moedasColetadas = IDs != null
+            ? new List<string>(IDs)
+            : new List<string>();
+
+        PlayerObserverManager.NotifyCoinCountChanged(
+            playerIndex, coinCount
+        );
     }
 }

@@ -2,28 +2,28 @@ using UnityEngine;
 
 public class WinnerManager : MonoBehaviour
 {
-    private int player1Stars = 0;
-    private int player2Stars = 0;
+    private int player1Coins = 0;
+    private int player2Coins = 0;
 
     private void OnEnable()
     {
-        PlayerObserverManager.OnStarCountChanged += AtualizarEstrelas;
+        PlayerObserverManager.OnCoinCountChanged += AtualizarMoedas;
     }
 
     private void OnDisable()
     {
-        PlayerObserverManager.OnStarCountChanged -= AtualizarEstrelas;
+        PlayerObserverManager.OnCoinCountChanged -= AtualizarMoedas;
     }
 
-    private void AtualizarEstrelas(int playerIndex, int amount)
+    private void AtualizarMoedas(int playerIndex, int amount)
     {
         if (playerIndex == 1)
         {
-            player1Stars = amount;
+            player1Coins = amount;
         }
         else if (playerIndex == 2)
         {
-            player2Stars = amount;
+            player2Coins = amount;
         }
     }
 
@@ -31,17 +31,17 @@ public class WinnerManager : MonoBehaviour
     {
         Debug.Log(
             "FIM DA PARTIDA | Player 1: " +
-            player1Stars +
-            " estrelas | Player 2: " +
-            player2Stars +
-            " estrelas"
+            player1Coins +
+            " moedas | Player 2: " +
+            player2Coins +
+            " moedas"
         );
 
-        if (player1Stars > player2Stars)
+        if (player1Coins > player2Coins)
         {
             PlayerObserverManager.NotifyWinnerDecided(1);
         }
-        else if (player2Stars > player1Stars)
+        else if (player2Coins > player1Coins)
         {
             PlayerObserverManager.NotifyWinnerDecided(2);
         }

@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,9 +11,13 @@ public class Player : Personagem
     private Vector2 movimento;
     private float velocidadeExtra = 0f;
 
+    private Vector3 posicaoInicial;
+    private bool renascendo = false;
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        posicaoInicial = transform.position;
     }
 
     private void Start()
@@ -51,10 +56,10 @@ public class Player : Personagem
 
         Vector3 velocidadeAtual = rb.linearVelocity;
 
-        
         Vector3 velocidadeDesejada = direcao * velocidadeFinal;
+
         Vector3 diferenca = velocidadeDesejada -
-                            new Vector3(velocidadeAtual.x, 0f, velocidadeAtual.z);
+            new Vector3(velocidadeAtual.x, 0f, velocidadeAtual.z);
 
         rb.AddForce(
             new Vector3(diferenca.x, 0f, diferenca.z),
@@ -68,5 +73,57 @@ public class Player : Personagem
             else if (movimento.x < 0)
                 spriteRenderer.flipX = true;
         }
+    }
+
+    public void Renascer()
+    {
+        if (renascendo) return;
+
+        renascendo = true;
+
+        SaveData dados = SaveSystem.Carregar(0);
+
+        Vector3 destino = posicaoInicial;
+
+        if (dados != null && dados.checkpointAtivado)
+        {
+            destino = new Vector3(
+                dados.posicaoX,
+                dados.posicaoY,
+                dados.posicaoZ
+            );
+
+            PlayerCoins playerCoins =
+                GetComponentInParent<PlayerCoins>();
+
+            if (playerCoins == null)
+                playerCoins = GetComponentInChildren<PlayerCoins>();
+
+            if (playerCoins != null)
+            {
+                playerCoins.RestaurarProgresso(
+                    dados.moedas,
+                    dados.moedasColetadas
+                );
+            }
+
+            Debug.Log("Retornando ao checkpoint!");
+        }
+        else
+        {
+            Debug.Log("Retornando ao início da fase!");
+        }
+
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+
+        movimento = Vector2.zero;
+
+        rb.position = destino;
+        Physics.SyncTransforms();
+
+        Debug.Log("Posição de renascimento: " + destino);
+
+        renascendo = false;
     }
 }

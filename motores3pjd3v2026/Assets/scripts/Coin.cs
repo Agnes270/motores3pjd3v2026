@@ -6,6 +6,9 @@ public class Coin : MonoBehaviour
     [SerializeField] private int tirosNecessarios = 5;
     [SerializeField] private int valor = 1;
 
+    [Header("Identificacao")]
+    [SerializeField] private string moedaID;
+
     private int tirosRecebidos = 0;
     private bool coletada = false;
 
@@ -34,7 +37,7 @@ public class Coin : MonoBehaviour
 
             if (playerCoins != null)
             {
-                playerCoins.CollectCoin(valor);
+                playerCoins.CollectCoin(valor, moedaID);
 
                 Debug.Log(
                     "Moeda coletada! +" + valor +
@@ -45,5 +48,10 @@ public class Coin : MonoBehaviour
 
             Destroy(gameObject);
         }
+    }
+
+    public string GetMoedaID()
+    {
+        return moedaID;
     }
 }

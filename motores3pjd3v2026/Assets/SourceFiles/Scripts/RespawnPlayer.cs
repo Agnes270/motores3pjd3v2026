@@ -1,5 +1,8 @@
+
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Unity.Cinemachine;
+using System.Reflection;
 
 namespace StarterAssets
 {
@@ -7,88 +10,165 @@ namespace StarterAssets
     public class RespawnPlayer : MonoBehaviour
     {
         [Tooltip("The Y position threshold at which the player will respawn.")]
-        public float yThreshold = -5f; 
+        public float yThreshold = -5f;
 
         private Vector3 _startingPosition;
-
         private Quaternion _startingRotation;
 
         private CharacterController _characterController;
+        private Rigidbody _rb;
 
         public CinemachineCamera vCam;
 
         private ThirdPersonController _thirdPersonController;
         public AudioClip respawnSound;
 
+        private bool _respawning = false;
 
         private void Start()
-{
-    // Save the starting position and rotation
-    _startingPosition = transform.position;
-    _startingRotation = transform.rotation;
+        {
+            // Salva a posição e a rotação inicial
+            _startingPosition = transform.position;
+            _startingRotation = transform.rotation;
 
-    // Get the CharacterController reference
-    _characterController = GetComponent<CharacterController>();
-    if (_characterController == null)
-    {
-        Debug.LogError("CharacterController component is required for RespawnPlayer script!");
-    }
+            // Obtém os componentes
+            _characterController = GetComponent<CharacterController>();
+            _rb = GetComponent<Rigidbody>();
 
-    // Get ThirdPersonController reference
-    _thirdPersonController = GetComponent<ThirdPersonController>();
-    if (_thirdPersonController == null)
-    {
-        Debug.LogError("ThirdPersonController component is required for RespawnPlayer!");
-    }
-}
+            _thirdPersonController = GetComponent<ThirdPersonController>();
+
+            if (_characterController == null)
+            {
+                Debug.LogError("CharacterController não encontrado!");
+            }
+
+            if (_thirdPersonController == null)
+            {
+                Debug.LogError("ThirdPersonController não encontrado!");
+            }
+        }
 
         private void Update()
         {
-            // Check if the player's Y position has fallen below the threshold
-            if (transform.position.y < yThreshold)
+            // Verifica se o jogador caiu abaixo do limite
+            if (transform.position.y < yThreshold && !_respawning)
             {
                 Respawn();
             }
         }
 
         private void Respawn()
-{
-    // Disable the CharacterController so we can manually adjust position
-    if (_characterController != null)
-    {
-        _characterController.enabled = false; // Disable to reset position/rotation correctly
-    }
+        {
+            _respawning = true;
 
-    // Reset the player's position and rotation
-    transform.position = _startingPosition;
-    transform.rotation = Quaternion.Euler(0f, 90f, 0f); // Reset player Y rotation to 90 degrees
+            // Carrega o salvamento automático
+            SaveData dados = SaveSystem.Carregar(0);
 
-    // Reset the CharacterController's vertical velocity to ensure the robot doesn't keep falling
-    if (_characterController != null)
-    {
-        _characterController.enabled = true; // Enable it back after resetting position
-        ResetVerticalVelocity();
-    }
+            // SEM CHECKPOINT: reinicia a fase inteira
+            if (dados == null || !dados.checkpointAtivado)
+            {
+                Debug.Log("Sem checkpoint! Reiniciando a fase.");
 
-    // Reset the camera's rotation
-    ThirdPersonController thirdPersonController = GetComponent<ThirdPersonController>();
-    if (thirdPersonController != null)
-    {
-        thirdPersonController.ResetCameraRotation(90f); // Reset camera's Y rotation to 90 degrees
-    }
+                if (respawnSound != null)
+                {
+                    AudioSource.PlayClipAtPoint(
+                        respawnSound,
+                        transform.position
+                    );
+                }
 
-    AudioSource.PlayClipAtPoint(respawnSound, transform.position);
+                // Reinicia a fase pelo GameManager
+                // para carregar também a interface GUI
+                GameManager.Instance.LoadScene(
+                    SceneManager.GetActiveScene().name
+                );
 
-}
+                return;
+            }
+
+            // COM CHECKPOINT: recupera a posição salva
+            Vector3 destino = new Vector3(
+                dados.posicaoX,
+                dados.posicaoY,
+                dados.posicaoZ
+            );
+
+            PlayerCoins playerCoins = GetComponent<PlayerCoins>();
+
+            if (playerCoins == null)
+            {
+                playerCoins = GetComponentInChildren<PlayerCoins>();
+            }
+
+            // Recupera a pontuação e as moedas coletadas
+            if (playerCoins != null)
+            {
+                playerCoins.RestaurarProgresso(
+                    dados.moedas,
+                    dados.moedasColetadas
+                );
+            }
+
+            Debug.Log("Retornando ao checkpoint!");
+
+            // Desativa o CharacterController
+            if (_characterController != null)
+            {
+                _characterController.enabled = false;
+            }
+
+            // Posiciona o jogador no checkpoint
+            Quaternion rotacao = Quaternion.Euler(0f, 90f, 0f);
+
+            transform.SetPositionAndRotation(destino, rotacao);
+
+            // Zera as velocidades físicas, se houver Rigidbody
+            if (_rb != null)
+            {
+                _rb.position = destino;
+                _rb.rotation = rotacao;
+                _rb.linearVelocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+            }
+
+            Physics.SyncTransforms();
+
+            // Reativa o CharacterController
+            if (_characterController != null)
+            {
+                _characterController.enabled = true;
+            }
+
+            // Zera a velocidade vertical
+            ResetVerticalVelocity();
+
+            // Reinicia a rotação da câmera
+            if (_thirdPersonController != null)
+            {
+                _thirdPersonController.ResetCameraRotation(90f);
+            }
+
+            // Reproduz o som
+            if (respawnSound != null)
+            {
+                AudioSource.PlayClipAtPoint(respawnSound, destino);
+            }
+
+            Debug.Log("Posição de renascimento: " + destino);
+
+            _respawning = false;
+        }
 
         private void ResetVerticalVelocity()
         {
-            // Ensures no residual vertical velocity after respawning
-            if (TryGetComponent<ThirdPersonController>(out ThirdPersonController controller))
+            if (TryGetComponent<ThirdPersonController>(
+                out ThirdPersonController controller))
             {
-                // Access the private _verticalVelocity via the public interface, if exposed
-                var verticalVelocityField = typeof(ThirdPersonController).GetField("_verticalVelocity",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var verticalVelocityField =
+                    typeof(ThirdPersonController).GetField(
+                        "_verticalVelocity",
+                        BindingFlags.NonPublic | BindingFlags.Instance
+                    );
 
                 if (verticalVelocityField != null)
                 {

@@ -1,3 +1,5 @@
+
+using System.Collections;
 using TMPro;
 using UnityEngine;
 
@@ -12,6 +14,9 @@ public class CoinUI : MonoBehaviour
 
     private int player1Stars = 0;
     private int player2Stars = 0;
+
+    private int totalMoedas;
+    private bool vitoriaMostrada = false;
 
     private void OnEnable()
     {
@@ -32,10 +37,17 @@ public class CoinUI : MonoBehaviour
         AtualizarPlayer1();
         AtualizarPlayer2();
 
+        totalMoedas = FindObjectsByType<Coin>(
+            FindObjectsSortMode.None
+        ).Length;
+
         if (winnerText != null)
         {
             winnerText.text = "";
+            winnerText.gameObject.SetActive(false);
         }
+
+        Debug.Log("Total de moedas da fase: " + totalMoedas);
     }
 
     private void UpdateCoins(int playerIndex, int amount)
@@ -49,6 +61,34 @@ public class CoinUI : MonoBehaviour
         {
             player2Coins = amount;
             AtualizarPlayer2();
+        }
+
+        StartCoroutine(VerificarTodasMoedas());
+    }
+
+    private IEnumerator VerificarTodasMoedas()
+    {
+        yield return new WaitForEndOfFrame();
+
+        if (vitoriaMostrada || totalMoedas <= 0)
+            yield break;
+
+        Coin[] moedasRestantes = FindObjectsByType<Coin>(
+            FindObjectsSortMode.None
+        );
+
+        if (moedasRestantes.Length == 0)
+        {
+            vitoriaMostrada = true;
+
+            if (winnerText != null)
+            {
+                winnerText.gameObject.SetActive(true);
+                winnerText.text =
+                    "VITÓRIA!\nTodas as moedas foram coletadas!";
+            }
+
+            Debug.Log("VITÓRIA! Todas as moedas foram coletadas!");
         }
     }
 
@@ -90,20 +130,7 @@ public class CoinUI : MonoBehaviour
 
     private void MostrarVencedor(int playerIndex)
     {
-        if (winnerText == null)
-            return;
-
-        if (playerIndex == 1)
-        {
-            winnerText.text = "Jogador 1 venceu!";
-        }
-        else if (playerIndex == 2)
-        {
-            winnerText.text = "Jogador 2 venceu!";
-        }
-        else
-        {
-            winnerText.text = "Empate!";
-        }
+        // Mantido para compatibilidade com o Observer antigo.
+        // A vitória da fase agora é verificada pelas moedas.
     }
 }
