@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class PauseManager : MonoBehaviour
 {
@@ -9,29 +10,80 @@ public class PauseManager : MonoBehaviour
 
     private void Start()
     {
-        Debug.Log("PAUSE MANAGER INICIOU!");
-
-        if (pausePanel != null)
-            pausePanel.SetActive(false);
-        else
-            Debug.LogError("PausePanel não foi conectado!");
+        pausePanel.SetActive(false);
+        Time.timeScale = 1f;
     }
 
     private void Update()
     {
-        if (Keyboard.current == null)
+        if (Keyboard.current != null &&
+            Keyboard.current.pKey.wasPressedThisFrame)
         {
+            if (pausado)
+                Continuar();
+            else
+                Pausar();
+        }
+    }
+
+    public void Pausar()
+    {
+        pausado = true;
+        pausePanel.SetActive(true);
+        Time.timeScale = 0f;
+        Cursor.visible = true;
+    }
+
+    public void Continuar()
+    {
+        pausado = false;
+        pausePanel.SetActive(false);
+        Time.timeScale = 1f;
+        Cursor.visible = false;
+    }
+
+    public void SalvarJogo()
+    {
+        PlayerCoins player = FindFirstObjectByType<PlayerCoins>();
+
+        if (player == null) return;
+
+        SaveData dados = new SaveData();
+
+        dados.faseAtual = SceneManager.GetActiveScene().name;
+        dados.moedas = player.GetCoinCount();
+        dados.moedasColetadas = player.GetMoedasColetadas();
+        dados.checkpointAtivado = true;
+
+        dados.posicaoX = player.transform.position.x;
+        dados.posicaoY = player.transform.position.y;
+        dados.posicaoZ = player.transform.position.z;
+
+        SaveSystem.Salvar(dados, 1);
+        SaveSystem.Salvar(dados, 0);
+
+        Debug.Log("Jogo salvo no slot 1!");
+    }
+
+    public void CarregarJogo()
+    {
+        SaveData dados = SaveSystem.Carregar(1);
+
+        if (dados == null)
+        {
+            Debug.LogWarning("Nenhum jogo salvo no slot 1!");
             return;
         }
 
-        if (Keyboard.current.pKey.wasPressedThisFrame)
-        {
-            Debug.Log("TECLA P DETECTADA!");
+        SaveSystem.Salvar(dados, 0);
+        Time.timeScale = 1f;
 
-            pausado = !pausado;
+        GameManager.Instance.LoadScene(dados.faseAtual);
+    }
 
-            pausePanel.SetActive(pausado);
-            Time.timeScale = pausado ? 0f : 1f;
-        }
+    public void VoltarMenu()
+    {
+        Time.timeScale = 1f;
+        GameManager.Instance.LoadScene("MenuPrincipal");
     }
 }
