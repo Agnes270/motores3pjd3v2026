@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 
 public class AreaConclusao : MonoBehaviour
@@ -13,7 +12,9 @@ public class AreaConclusao : MonoBehaviour
     {
         if (!other.CompareTag("Player")) return;
 
-        Coin[] moedas = FindObjectsByType<Coin>(FindObjectsSortMode.None);
+        Coin[] moedas = FindObjectsByType<Coin>(
+            FindObjectsSortMode.None
+        );
 
         if (moedas.Length > 0)
         {
@@ -30,14 +31,17 @@ public class AreaConclusao : MonoBehaviour
     private void OnTriggerExit(Collider other)
     {
         if (other.CompareTag("Player"))
+        {
             jogadorNaArea = false;
+        }
     }
 
     private void Update()
     {
         if (!jogadorNaArea || !faseConcluida) return;
 
-        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        if (Keyboard.current != null &&
+            Keyboard.current.eKey.wasPressedThisFrame)
         {
             SalvarEAvancar();
         }
@@ -45,20 +49,23 @@ public class AreaConclusao : MonoBehaviour
 
     private void SalvarEAvancar()
     {
-        SaveData dados = new SaveData();
-        dados.faseAtual = proximaFase;
-        dados.checkpointAtivado = false;
-
         PlayerCoins player = FindFirstObjectByType<PlayerCoins>();
 
-        if (player != null)
+        if (player == null)
         {
-            dados.moedas = player.GetCoinCount();
-            dados.moedasColetadas = player.GetMoedasColetadas();
+            Debug.LogError("PlayerCoins não encontrado!");
+            return;
         }
+
+        SaveData dados = new SaveData();
+
+        dados.faseAtual = proximaFase;
+        dados.checkpointAtivado = false;
+        dados.moedas = player.GetCoinCount();
+        dados.moedasColetadas = player.GetMoedasColetadas();
 
         SaveSystem.Salvar(dados, 0);
 
-        SceneManager.LoadScene(proximaFase);
+        GameManager.Instance.LoadScene(proximaFase);
     }
 }

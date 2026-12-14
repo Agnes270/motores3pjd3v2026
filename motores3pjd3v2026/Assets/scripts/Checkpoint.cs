@@ -9,21 +9,18 @@ public class Checkpoint : MonoBehaviour
     {
         if (ativado) return;
 
-        if (!other.CompareTag("Player")) return;
-
         PlayerCoins playerCoins =
             other.GetComponentInParent<PlayerCoins>();
 
-        if (playerCoins == null)
-        {
-            Debug.LogError("PlayerCoins não encontrado no jogador!");
-            return;
-        }
+        if (playerCoins == null) return;
 
         SaveData dados = new SaveData();
 
-        dados.faseAtual = SceneManager.GetActiveScene().name;
+        dados.faseAtual =
+            SceneManager.GetActiveScene().name;
+
         dados.moedas = playerCoins.GetCoinCount();
+
         dados.checkpointAtivado = true;
 
         dados.posicaoX = transform.position.x;

@@ -14,7 +14,6 @@ public class GameManager : MonoBehaviour
     }
 
     public GameState currentState;
-
     public PlayerInput playerInput;
 
     private void Awake()
@@ -44,22 +43,32 @@ public class GameManager : MonoBehaviour
 
     public void LoadScene(string sceneName)
     {
-        
+        if (sceneName == "GetStarted_Scene" ||
+            sceneName == "Fase2")
+        {
+            CarregarFase(sceneName);
+            return;
+        }
+
         SceneManager.LoadScene(sceneName);
 
-        switch (sceneName)
+        if (sceneName == "MenuPrincipal")
         {
-            case "MenuPrincipal":
-                ChangeState(GameState.MenuPrincipal);
-                break;
-
-            case "GetStarted_Scene":
-                ChangeState(GameState.Gameplay);
-
-                
-                SceneManager.LoadScene("GUI", LoadSceneMode.Additive);
-                break;
+            ChangeState(GameState.MenuPrincipal);
         }
+    }
+
+    public void CarregarFase(string sceneName)
+    {
+        ChangeState(GameState.Gameplay);
+
+        // Carrega a fase e descarrega as cenas anteriores.
+        SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+
+        // Carrega a interface novamente.
+        SceneManager.LoadScene("GUI", LoadSceneMode.Additive);
+
+        Debug.Log("Fase carregada: " + sceneName);
     }
 
     public void AssignPlayerInput(PlayerInput input)
