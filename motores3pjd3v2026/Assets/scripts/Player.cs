@@ -75,6 +75,22 @@ public class Player : Personagem
         }
     }
 
+    // Método usado pelo GameManager ao carregar o jogo.
+    public void RestaurarPosicao(Vector3 destino)
+    {
+        movimento = Vector2.zero;
+
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+
+        rb.position = destino;
+        transform.position = destino;
+
+        Physics.SyncTransforms();
+
+        Debug.Log("Jogador reposicionado em: " + destino);
+    }
+
     public void Renascer()
     {
         if (renascendo) return;
@@ -114,15 +130,7 @@ public class Player : Personagem
             Debug.Log("Retornando ao início da fase!");
         }
 
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
-
-        movimento = Vector2.zero;
-
-        rb.position = destino;
-        Physics.SyncTransforms();
-
-        Debug.Log("Posição de renascimento: " + destino);
+        RestaurarPosicao(destino);
 
         renascendo = false;
     }

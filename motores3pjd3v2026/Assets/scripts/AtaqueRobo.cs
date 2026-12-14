@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.Pool;
+using UnityEngine.InputSystem;
 
 public class AtaqueRobo : MonoBehaviour
 {
@@ -37,7 +38,14 @@ public class AtaqueRobo : MonoBehaviour
     {
         if (prefabBala == null) return;
 
-        if (Time.time < proximoTiro) return;
+        if (Keyboard.current == null) return;
+
+        // Só dispara quando apertar F
+        if (!Keyboard.current.fKey.wasPressedThisFrame)
+            return;
+
+        if (Time.time < proximoTiro)
+            return;
 
         Coin moeda = EncontrarMoedaMaisProxima();
 

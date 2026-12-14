@@ -1,3 +1,5 @@
+
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
@@ -16,12 +18,16 @@ public class GameManager : MonoBehaviour
     public GameState currentState;
     public PlayerInput playerInput;
 
+    private SaveData dadosParaCarregar;
+
     private void Awake()
     {
         if (Instance == null)
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+
+            SceneManager.sceneLoaded += AoCarregarCena;
         }
         else
         {
@@ -33,6 +39,14 @@ public class GameManager : MonoBehaviour
     {
         ChangeState(GameState.Iniciando);
         LoadScene("Splash");
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            SceneManager.sceneLoaded -= AoCarregarCena;
+        }
     }
 
     public void ChangeState(GameState newState)
@@ -62,13 +76,111 @@ public class GameManager : MonoBehaviour
     {
         ChangeState(GameState.Gameplay);
 
-        // Carrega a fase e descarrega as cenas anteriores.
-        SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+        SceneManager.LoadScene(
+            sceneName,
+            LoadSceneMode.Single
+        );
 
-        // Carrega a interface novamente.
-        SceneManager.LoadScene("GUI", LoadSceneMode.Additive);
+        SceneManager.LoadScene(
+            "GUI",
+            LoadSceneMode.Additive
+        );
 
         Debug.Log("Fase carregada: " + sceneName);
+    }
+
+    public void CarregarJogoSalvo(SaveData dados)
+    {
+        if (dados == null)
+        {
+            Debug.LogError("Dados salvos não encontrados!");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(dados.faseAtual))
+        {
+            Debug.LogError("A fase salva está vazia!");
+            return;
+        }
+
+        dadosParaCarregar = dados;
+
+        CarregarFase(dados.faseAtual);
+    }
+
+    private void AoCarregarCena(Scene cena, LoadSceneMode modo)
+    {
+        if (dadosParaCarregar == null)
+            return;
+
+        if (cena.name != dadosParaCarregar.faseAtual)
+            return;
+
+        StartCoroutine(RestaurarJogo());
+    }
+
+    private IEnumerator RestaurarJogo()
+    {
+        yield return new WaitForEndOfFrame();
+
+        if (dadosParaCarregar == null)
+            yield break;
+
+        PlayerCoins jogador =
+            FindFirstObjectByType<PlayerCoins>();
+
+        if (jogador == null)
+        {
+            Debug.LogError("PlayerCoins não encontrado!");
+            yield break;
+        }
+
+        Vector3 posicaoSalva = new Vector3(
+            dadosParaCarregar.posicaoX,
+            dadosParaCarregar.posicaoY,
+            dadosParaCarregar.posicaoZ
+        );
+
+        jogador.RestaurarProgresso(
+            dadosParaCarregar.moedas,
+            dadosParaCarregar.moedasColetadas
+        );
+
+        Rigidbody rb = jogador.GetComponent<Rigidbody>();
+
+        if (rb == null)
+            rb = jogador.GetComponentInParent<Rigidbody>();
+
+        if (rb == null)
+            rb = jogador.GetComponentInChildren<Rigidbody>();
+
+        if (rb != null)
+        {
+            rb.position = posicaoSalva;
+            rb.linearVelocity = Vector3.zero;
+        }
+        else
+        {
+            jogador.transform.position = posicaoSalva;
+        }
+
+        Coin[] moedas = FindObjectsOfType<Coin>();
+
+        foreach (Coin moeda in moedas)
+        {
+            string id = moeda.GetMoedaID();
+
+            if (!string.IsNullOrEmpty(id) &&
+                dadosParaCarregar.moedasColetadas != null &&
+                dadosParaCarregar.moedasColetadas.Contains(id))
+            {
+                Destroy(moeda.gameObject);
+            }
+        }
+
+        Debug.Log("Jogo carregado! Posição e moedas restauradas!");
+
+        dadosParaCarregar = null;
     }
 
     public void AssignPlayerInput(PlayerInput input)

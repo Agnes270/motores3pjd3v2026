@@ -12,6 +12,20 @@ public class Coin : MonoBehaviour
     private int tirosRecebidos = 0;
     private bool coletada = false;
 
+    private void Start()
+    {
+        PlayerCoins playerCoins =
+            FindFirstObjectByType<PlayerCoins>();
+
+        if (playerCoins != null &&
+            playerCoins.GetMoedasColetadas().Contains(moedaID) &&
+            !string.IsNullOrEmpty(moedaID))
+        {
+            coletada = true;
+            Destroy(gameObject);
+        }
+    }
+
     public void ReceberTiro()
     {
         if (coletada) return;
