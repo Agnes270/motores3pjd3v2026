@@ -24,9 +24,7 @@ public class Player : Personagem
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
 
-        Debug.Log(
-            "Jogador iniciado. Velocidade base: " + getVelocidade()
-        );
+        Debug.Log("Jogador iniciado. Velocidade base: " + getVelocidade());
     }
 
     public void OnMove(InputValue value)
@@ -38,10 +36,8 @@ public class Player : Personagem
     {
         velocidadeExtra += 20f;
 
-        Debug.Log(
-            "Velocidade base: " + getVelocidade() +
-            " | Extra: " + velocidadeExtra
-        );
+        Debug.Log("Velocidade base: " + getVelocidade() +
+                  " | Extra: " + velocidadeExtra);
     }
 
     private void FixedUpdate()
@@ -75,7 +71,6 @@ public class Player : Personagem
         }
     }
 
-    // Método usado pelo GameManager ao carregar o jogo.
     public void RestaurarPosicao(Vector3 destino)
     {
         movimento = Vector2.zero;

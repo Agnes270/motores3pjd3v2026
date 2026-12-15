@@ -8,34 +8,26 @@ using UnityEngine.SceneManagement;
 public class PauseManager : MonoBehaviour
 {
     [SerializeField] private GameObject pausePanel;
+    [SerializeField] private Button[] botoes;
 
-    private Button[] botoes;
     private int botaoSelecionado = 0;
     private bool pausado = false;
 
     private void Start()
     {
-        botoes = pausePanel.GetComponentsInChildren<Button>(true);
-
-        if (botoes.Length >= 4)
-        {
-            botoes[0].onClick.AddListener(Continuar);
-            botoes[1].onClick.AddListener(SalvarJogo);
-            botoes[2].onClick.AddListener(CarregarJogo);
-            botoes[3].onClick.AddListener(VoltarMenu);
-        }
-        else
-        {
-            Debug.LogError("Não foram encontrados os quatro botões!");
-        }
-
-        pausePanel.SetActive(false);
+        pausado = false;
         Time.timeScale = 1f;
+
+        if (pausePanel != null)
+        {
+            pausePanel.SetActive(false);
+        }
     }
 
     private void Update()
     {
-        if (Keyboard.current == null) return;
+        if (Keyboard.current == null)
+            return;
 
         if (Keyboard.current.pKey.wasPressedThisFrame)
         {
@@ -45,7 +37,8 @@ public class PauseManager : MonoBehaviour
                 Pausar();
         }
 
-        if (!pausado || botoes.Length < 4) return;
+        if (!pausado)
+            return;
 
         if (Keyboard.current.downArrowKey.wasPressedThisFrame)
         {
@@ -69,90 +62,111 @@ public class PauseManager : MonoBehaviour
 
         if (Keyboard.current.enterKey.wasPressedThisFrame)
         {
-            botoes[botaoSelecionado].onClick.Invoke();
+            if (botoes.Length > 0 &&
+                botoes[botaoSelecionado] != null)
+            {
+                botoes[botaoSelecionado].onClick.Invoke();
+            }
         }
     }
 
     private void SelecionarBotao()
     {
-        if (botoes.Length == 0) return;
+        if (botoes == null || botoes.Length == 0)
+            return;
+
+        if (botoes[botaoSelecionado] == null)
+            return;
 
         if (EventSystem.current != null)
         {
-            EventSystem.current.SetSelectedGameObject(null);
-
             EventSystem.current.SetSelectedGameObject(
                 botoes[botaoSelecionado].gameObject
             );
-
-            botoes[botaoSelecionado].Select();
         }
 
-        Debug.Log("Botão selecionado: " +
-                  botoes[botaoSelecionado].name);
+        botoes[botaoSelecionado].Select();
     }
 
     public void Pausar()
     {
         pausado = true;
-        botaoSelecionado = 0;
-
-        pausePanel.SetActive(true);
         Time.timeScale = 0f;
 
+        pausePanel.SetActive(true);
+
+        botaoSelecionado = 0;
         SelecionarBotao();
     }
 
     public void Continuar()
     {
         pausado = false;
+        Time.timeScale = 1f;
 
         pausePanel.SetActive(false);
-        Time.timeScale = 1f;
     }
 
     public void SalvarJogo()
     {
-        PlayerCoins player =
-            FindFirstObjectByType<PlayerCoins>();
+        Debug.Log("Salvando jogo...");
 
-        if (player == null)
-        {
-            Debug.LogError("PlayerCoins não encontrado!");
-            return;
-        }
-
-        // Recupera o último checkpoint.
         SaveData dados = SaveSystem.Carregar(0);
 
         if (dados == null || !dados.checkpointAtivado)
         {
-            Debug.LogWarning("Ative um checkpoint antes de salvar!");
+            Debug.LogWarning("Nenhum checkpoint para salvar!");
             return;
         }
 
-        // Atualiza as moedas sem mudar a posição do checkpoint.
-        dados.moedas = player.GetCoinCount();
+        PlayerCoins jogadorMoedas =
+            FindFirstObjectByType<PlayerCoins>();
+
+        Player jogador =
+            FindFirstObjectByType<Player>();
+
+        if (jogadorMoedas == null || jogador == null)
+        {
+            Debug.LogError("Jogador não encontrado!");
+            return;
+        }
+
+        dados.moedas = jogadorMoedas.GetCoinCount();
 
         dados.moedasColetadas =
-            player.GetMoedasColetadas();
+            jogadorMoedas.GetMoedasColetadas();
 
-        // Atualiza o salvamento do botão Carregar.
+        dados.posicaoX = jogador.transform.position.x;
+        dados.posicaoY = jogador.transform.position.y;
+        dados.posicaoZ = jogador.transform.position.z;
+
         SaveSystem.Salvar(dados, 1);
 
-        Debug.Log(
-            "Progresso salvo no checkpoint! Moedas: " +
-            dados.moedas
-        );
+        Debug.Log("Jogo salvo no slot 1!");
     }
 
     public void CarregarJogo()
     {
-        SaveData dados = SaveSystem.Carregar(1);
+        Debug.Log("1 - Botão CARREGAR pressionado!");
+
+        Debug.Log("2 - Tentando buscar o save...");
+
+        SaveData dados = SaveSystem.Carregar(0);
+
+        Debug.Log("3 - Save encontrado? " + (dados != null));
 
         if (dados == null)
         {
-            Debug.LogWarning("Nenhum jogo salvo no slot 1!");
+            Debug.LogWarning("Save não encontrado!");
+            return;
+        }
+
+        Debug.Log("4 - Checkpoint ativado? " +
+                  dados.checkpointAtivado);
+
+        if (!dados.checkpointAtivado)
+        {
+            Debug.LogWarning("Nenhum checkpoint salvo!");
             return;
         }
 
@@ -165,10 +179,9 @@ public class PauseManager : MonoBehaviour
         Time.timeScale = 1f;
         pausado = false;
 
-        Debug.Log(
-            "Carregando checkpoint! Moedas: " +
-            dados.moedas
-        );
+        pausePanel.SetActive(false);
+
+        Debug.Log("5 - Chamando GameManager!");
 
         GameManager.Instance.CarregarJogoSalvo(dados);
     }

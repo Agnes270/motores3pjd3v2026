@@ -3,68 +3,59 @@ using UnityEngine.InputSystem;
 
 public class AreaConclusao : MonoBehaviour
 {
+    [Header("Configuração")]
     [SerializeField] private string proximaFase = "Fase2";
 
     private bool jogadorNaArea = false;
-    private bool faseConcluida = false;
+    private bool carregando = false;
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Player")) return;
-
-        Coin[] moedas = FindObjectsByType<Coin>(
-            FindObjectsSortMode.None
-        );
-
-        if (moedas.Length > 0)
-        {
-            Debug.Log("Ainda existem moedas na fase!");
+        if (!other.CompareTag("Player"))
             return;
-        }
 
         jogadorNaArea = true;
-        faseConcluida = true;
 
-        Debug.Log("Fase concluída! Aperte E para continuar.");
+        Debug.Log("Você chegou ao final da fase! Aperte E para continuar.");
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (other.CompareTag("Player"))
-        {
-            jogadorNaArea = false;
-        }
+        if (!other.CompareTag("Player"))
+            return;
+
+        jogadorNaArea = false;
     }
 
     private void Update()
     {
-        if (!jogadorNaArea || !faseConcluida) return;
+        if (!jogadorNaArea || carregando)
+            return;
 
         if (Keyboard.current != null &&
             Keyboard.current.eKey.wasPressedThisFrame)
         {
-            SalvarEAvancar();
+            AvancarFase();
         }
     }
 
-    private void SalvarEAvancar()
+    private void AvancarFase()
     {
-        PlayerCoins player = FindFirstObjectByType<PlayerCoins>();
-
-        if (player == null)
+        if (GameManager.Instance == null)
         {
-            Debug.LogError("PlayerCoins não encontrado!");
+            Debug.LogError("GameManager não encontrado!");
             return;
         }
 
-        SaveData dados = new SaveData();
+        if (string.IsNullOrEmpty(proximaFase))
+        {
+            Debug.LogError("Nome da próxima fase não definido!");
+            return;
+        }
 
-        dados.faseAtual = proximaFase;
-        dados.checkpointAtivado = false;
-        dados.moedas = player.GetCoinCount();
-        dados.moedasColetadas = player.GetMoedasColetadas();
+        carregando = true;
 
-        SaveSystem.Salvar(dados, 0);
+        Debug.Log("Carregando próxima fase: " + proximaFase);
 
         GameManager.Instance.LoadScene(proximaFase);
     }

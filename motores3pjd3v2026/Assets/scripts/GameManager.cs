@@ -76,15 +76,9 @@ public class GameManager : MonoBehaviour
     {
         ChangeState(GameState.Gameplay);
 
-        SceneManager.LoadScene(
-            sceneName,
-            LoadSceneMode.Single
-        );
+        SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
 
-        SceneManager.LoadScene(
-            "GUI",
-            LoadSceneMode.Additive
-        );
+        SceneManager.LoadScene("GUI", LoadSceneMode.Additive);
 
         Debug.Log("Fase carregada: " + sceneName);
     }
@@ -122,16 +116,26 @@ public class GameManager : MonoBehaviour
     private IEnumerator RestaurarJogo()
     {
         yield return new WaitForEndOfFrame();
+        yield return new WaitForFixedUpdate();
 
         if (dadosParaCarregar == null)
             yield break;
 
-        PlayerCoins jogador =
+        PlayerCoins jogadorMoedas =
             FindFirstObjectByType<PlayerCoins>();
+
+        Player jogador =
+            FindFirstObjectByType<Player>();
+
+        if (jogadorMoedas == null)
+        {
+            Debug.LogError("PlayerCoins não encontrado!");
+            yield break;
+        }
 
         if (jogador == null)
         {
-            Debug.LogError("PlayerCoins não encontrado!");
+            Debug.LogError("Player não encontrado!");
             yield break;
         }
 
@@ -141,28 +145,12 @@ public class GameManager : MonoBehaviour
             dadosParaCarregar.posicaoZ
         );
 
-        jogador.RestaurarProgresso(
+        jogadorMoedas.RestaurarProgresso(
             dadosParaCarregar.moedas,
             dadosParaCarregar.moedasColetadas
         );
 
-        Rigidbody rb = jogador.GetComponent<Rigidbody>();
-
-        if (rb == null)
-            rb = jogador.GetComponentInParent<Rigidbody>();
-
-        if (rb == null)
-            rb = jogador.GetComponentInChildren<Rigidbody>();
-
-        if (rb != null)
-        {
-            rb.position = posicaoSalva;
-            rb.linearVelocity = Vector3.zero;
-        }
-        else
-        {
-            jogador.transform.position = posicaoSalva;
-        }
+        jogador.RestaurarPosicao(posicaoSalva);
 
         Coin[] moedas = FindObjectsOfType<Coin>();
 
@@ -178,7 +166,8 @@ public class GameManager : MonoBehaviour
             }
         }
 
-        Debug.Log("Jogo carregado! Posição e moedas restauradas!");
+        Debug.Log("Jogo carregado!");
+        Debug.Log("Posição restaurada: " + posicaoSalva);
 
         dadosParaCarregar = null;
     }
